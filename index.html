@@ -81,7 +81,6 @@
     background: linear-gradient(160deg, var(--pink), var(--pink-deep)); box-shadow: 0 14px 34px -10px rgba(255, 95, 176, .75);
     transition: transform .35s var(--spring);
   }
-  .avatar:active { transform: scale(.96); transition-duration: .1s; }
   .avatar svg { width: 56px; height: 37px; }
   .avatar.wiggle { animation: wiggle .5s var(--spring); }
   @keyframes wiggle { 30% { transform: rotate(-12deg) scale(1.08); } 60% { transform: rotate(8deg); } }
@@ -103,9 +102,9 @@
   @media (hover: hover) and (pointer: fine) {
     .gh:hover { transform: translateY(-2px) rotate(-8deg) scale(1.06); background: rgba(255, 255, 255, .16); }
     .avatar:hover { transform: rotate(-6deg) scale(1.05); }
-    .avatar:hover:active { transform: scale(.96); }
     .likes li:hover { transform: translateY(-3px) rotate(-2deg); background: rgba(255, 255, 255, .12); }
   }
+  .avatar:active { transform: scale(.96); transition-duration: .1s; }
   .caption { margin: 10px 0 0; font-size: 13px; font-weight: 500; color: var(--muted); }
 
   .pit { position: relative; height: 168px; border-top: 1px solid rgba(255, 255, 255, .1); background: rgba(0, 0, 0, .14); }
@@ -268,7 +267,7 @@
   function local(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
   function wake() { if (!raf && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(loop); } }
   canvas.addEventListener("pointermove", function (e) { if (e.pointerType === "mouse") { mouse = local(e); wake(); } });
-  canvas.addEventListener("pointerleave", function () { mouse = null; });
+  canvas.addEventListener("pointerleave", function () { mouse = null; wake(); });
   canvas.addEventListener("pointerdown", function (e) { var q = local(e); burst(q.x, q.y, 120, 9); wake(); });
 
   var avatar = document.querySelector(".avatar");
@@ -290,7 +289,7 @@
     for (var t = 0; t < 600; t++) step();
   }
 
-  var last = performance.now(), acc = 0, started = performance.now(), dropDelay = still ? 0 : 1100;
+  var last = performance.now(), acc = 0, calm = 0, anchor = null, started = performance.now(), dropDelay = still ? 0 : 1100;
   function loop(now) {
     acc = Math.min(acc + (now - last), 100); last = now;
     // the rain: after the text has come in, drop a piece every 28 ms
@@ -298,10 +297,15 @@
       var due = Math.floor((now - started - dropDelay) / 28) - (count - toDrop.length) + 1;
       while (due-- > 0 && toDrop.length) ps.push(toDrop.shift());
     }
-    while (acc >= 1000 / 60) { step(); acc -= 1000 / 60; }
+    while (acc >= 1000 / 60) {
+      step(); acc -= 1000 / 60;
+      // speeds under the cut-off read as 0 while a pile is still sinking, so "still" means no piece moved half a pixel for a second
+      if (anchor && anchor.length === ps.length && ps.every(function (p, i) { return Math.abs(p.x - anchor[i].x) < .5 && Math.abs(p.y - anchor[i].y) < .5; })) calm++;
+      else { calm = 0; anchor = ps.map(function (p) { return { x: p.x, y: p.y }; }); }
+    }
     draw();
     // once the pile is still, stop drawing until something pokes it, so an idle tab doesn't burn battery
-    if (!toDrop.length && !mouse && ps.every(function (p) { return !p.vx && !p.vy; })) { raf = null; return; }
+    if (!toDrop.length && calm >= 60) { raf = null; return; }
     raf = requestAnimationFrame(loop);
   }
   // pause when the tab is hidden
