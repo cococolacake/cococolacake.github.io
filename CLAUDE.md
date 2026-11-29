@@ -22,7 +22,7 @@ Changes already agreed in chat can be built together without waiting for approva
    - Commit as `Coco <183875663+cococolacake@users.noreply.github.com>`.
    - Commits and PRs carry no AI attribution lines and no session links.
 4. **Coco tests it** with `.\scripts\test-pr.ps1 <PR number>`, which switches to the PR's branch and opens the site.
-5. **Merge.** Coco merges, or says "merge 42" and Claude merges it with `gh pr merge`.
+5. **Merge.** Coco merges, or says "merge 42" and Claude merges it with `gh api -X PUT repos/cococolacake/cococolacake.github.io/pulls/42/merge` (the GraphQL `gh pr` commands are blocked in Claude sessions).
 6. **Keep going.** While Coco tests one PR, start the next one on its own branch.
 7. **Wrap-up.** Comment on the issue with what's done and what's left. A retro is optional: do one only when something went wrong or felt slow, and suggest a change to this file when the same thing went wrong twice.
 
