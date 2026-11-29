@@ -4,21 +4,27 @@ Coco's website: one `index.html` and an `assets/` folder, served by GitHub Pages
 
 ## Workflow
 
-Every change follows these steps. Coco is new to git: explain git and terminal steps simply, one at a time.
+Coco is new to git: explain git and terminal steps simply, one at a time. The goal is speed: size the process to the change, and never leave Coco waiting.
 
-1. **Issue.** Every change starts as a GitHub issue.
-   - Features: use the `grilling` skill to interview Coco until the plan is settled, write the plan into the issue, and wait for Coco to approve it (label `ready`).
-   - Tiny fixes (a typo, a colour, a one-line bug): a two- or three-line plan in the issue is enough.
-   - Before posting a plan, check each worked example in it (a rounding, a before and after) against the rule it illustrates.
-   - Issues opened by other people: label and summarize them. Build nothing until Coco picks one.
-2. **Build** on a branch named after the issue, e.g. `42-new-project-card`, starting from the latest `main` on GitHub rather than Coco's local folder.
-3. **Review.** A subagent that didn't write the code runs `code-review` on the branch, against the issue and "Keep it lean" below. Fix what it finds, or say why not.
-4. **Coco tests it.** Wait for Coco's OK before opening the PR.
-5. **PR.** Put `Fixes #<issue>` in the PR description. Merging to `main` publishes the site.
+### Sizes
+
+- **Tiny** (a typo, a colour, a spacing or wording fix): no issue, no plan, no review agent. The PR is the record.
+- **Normal** (a bug fix, small polish): a short issue, then start right away. The plan goes in the PR description.
+- **Big** (a new feature): use the `grilling` skill to interview Coco as much as it takes, write the plan into the issue, and wait for Coco to approve it (label `ready`). Before posting a plan, check each worked example in it against the rule it illustrates.
+
+Changes already agreed in chat can be built together without waiting for approval. Issues opened by other people: label and summarize them, and build nothing until Coco picks one.
+
+### Steps
+
+1. **Build** on a branch named after the issue or change, e.g. `42-new-project-card`, starting from the latest `main` on GitHub rather than Coco's local folder. Bundle related tiny and normal fixes into one PR so Coco tests them together.
+2. **Review** (normal and big only). A subagent that didn't write the code runs `code-review` on the branch, against the issue and "Keep it lean" below. It can run while Coco tests. Fix what it finds, or say why not.
+3. **PR.** Open a normal PR (not a draft). Put `Fixes #<issue>` in the description when there is one. Merging to `main` publishes the site.
    - Commit as `Coco <183875663+cococolacake@users.noreply.github.com>`.
    - Commits and PRs carry no AI attribution lines and no session links.
-   - Coco merges.
-6. **Wrap-up.** Comment on the issue with what's done and what's left, plus a short retro: what went wrong and what would prevent it. When something went wrong more than once, suggest a change to this file.
+4. **Coco tests it** with `.\scripts\test-pr.ps1 <PR number>`, which switches to the PR's branch and opens the site.
+5. **Merge.** Coco merges, or says "merge 42" and Claude merges it with `gh pr merge`.
+6. **Keep going.** While Coco tests one PR, start the next one on its own branch.
+7. **Wrap-up.** Comment on the issue with what's done and what's left. A retro is optional: do one only when something went wrong or felt slow, and suggest a change to this file when the same thing went wrong twice.
 
 ## Keep it lean
 
