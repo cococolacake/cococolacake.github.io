@@ -73,7 +73,6 @@
     background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2);
     color: #fff; text-decoration: none; transition: transform .3s var(--spring), background .2s;
   }
-  .gh:hover { transform: translateY(-2px) rotate(-8deg) scale(1.06); background: rgba(255, 255, 255, .16); }
   .gh svg { width: 20px; height: 20px; }
 
   .avatar-wrap { position: relative; }
@@ -82,8 +81,7 @@
     background: linear-gradient(160deg, var(--pink), var(--pink-deep)); box-shadow: 0 14px 34px -10px rgba(255, 95, 176, .75);
     transition: transform .35s var(--spring);
   }
-  .avatar:hover { transform: rotate(-6deg) scale(1.05); }
-  .avatar:active { transform: scale(.92); transition-duration: .1s; }
+  .avatar:active { transform: scale(.96); transition-duration: .1s; }
   .avatar svg { width: 56px; height: 37px; }
   .avatar.wiggle { animation: wiggle .5s var(--spring); }
   @keyframes wiggle { 30% { transform: rotate(-12deg) scale(1.08); } 60% { transform: rotate(8deg); } }
@@ -93,15 +91,21 @@
     transform: rotate(-8deg); box-shadow: 0 6px 14px -6px rgba(0, 0, 0, .5);
   }
 
-  h1 { margin: 24px 0 0; font-family: "Unbounded", sans-serif; font-weight: 700; font-size: 38px; line-height: 1.1; letter-spacing: -.02em; color: #fff; }
-  .bio { margin: 16px 0 0; max-width: 400px; font-size: 18px; line-height: 1.6; color: var(--soft); }
+  h1 { margin: 24px 0 0; font-family: "Unbounded", sans-serif; font-weight: 700; font-size: 38px; line-height: 1.1; letter-spacing: -.02em; color: #fff; text-wrap: balance; }
+  .bio { margin: 16px 0 0; max-width: 400px; font-size: 18px; line-height: 1.6; color: var(--soft); text-wrap: pretty; }
   .likes { margin: 28px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
   .likes li {
     display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 99px; background: rgba(255, 255, 255, .07); font-size: 15px;
     transition: transform .3s var(--spring), background .2s;
   }
-  .likes li:hover { transform: translateY(-3px) rotate(-2deg); background: rgba(255, 255, 255, .12); }
   .likes i { width: 8px; height: 8px; border-radius: 50%; display: block; }
+  /* a tap on a phone leaves :hover stuck until the next tap, so the lifts are for a real mouse only */
+  @media (hover: hover) and (pointer: fine) {
+    .gh:hover { transform: translateY(-2px) rotate(-8deg) scale(1.06); background: rgba(255, 255, 255, .16); }
+    .avatar:hover { transform: rotate(-6deg) scale(1.05); }
+    .avatar:hover:active { transform: scale(.96); }
+    .likes li:hover { transform: translateY(-3px) rotate(-2deg); background: rgba(255, 255, 255, .12); }
+  }
   .caption { margin: 10px 0 0; font-size: 13px; font-weight: 500; color: var(--muted); }
 
   .pit { position: relative; height: 168px; border-top: 1px solid rgba(255, 255, 255, .1); background: rgba(0, 0, 0, .14); }
@@ -262,20 +266,22 @@
   }
 
   function local(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
-  canvas.addEventListener("pointermove", function (e) { if (e.pointerType === "mouse") mouse = local(e); });
+  function wake() { if (!raf && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(loop); } }
+  canvas.addEventListener("pointermove", function (e) { if (e.pointerType === "mouse") { mouse = local(e); wake(); } });
   canvas.addEventListener("pointerleave", function () { mouse = null; });
-  canvas.addEventListener("pointerdown", function (e) { var q = local(e); burst(q.x, q.y, 120, 9); });
+  canvas.addEventListener("pointerdown", function (e) { var q = local(e); burst(q.x, q.y, 120, 9); wake(); });
 
   var avatar = document.querySelector(".avatar");
   avatar.addEventListener("click", function () {
     avatar.classList.remove("wiggle"); void avatar.offsetWidth; avatar.classList.add("wiggle");
     for (var i = 0; i < ps.length; i++) { ps[i].vy -= 4 + Math.random() * 5; ps[i].vx += (Math.random() - .5) * 6; ps[i].vr += (Math.random() - .5) * .8; }
+    wake();
   });
 
   if (window.ResizeObserver) new ResizeObserver(function () {
     var oldW = W; size();
     if (oldW && W !== oldW) for (var i = 0; i < ps.length; i++) ps[i].x *= W / oldW;
-    if (!raf) draw();
+    wake();
   }).observe(canvas);
 
   if (still) {   // reduced motion: start with the pile already settled, and only move when poked
@@ -294,12 +300,14 @@
     }
     while (acc >= 1000 / 60) { step(); acc -= 1000 / 60; }
     draw();
+    // once the pile is still, stop drawing until something pokes it, so an idle tab doesn't burn battery
+    if (!toDrop.length && !mouse && ps.every(function (p) { return !p.vx && !p.vy; })) { raf = null; return; }
     raf = requestAnimationFrame(loop);
   }
   // pause when the tab is hidden
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) { cancelAnimationFrame(raf); raf = null; }
-    else if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); }
+    else wake();
   });
   raf = requestAnimationFrame(loop);
 })();
